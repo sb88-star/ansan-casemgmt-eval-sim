@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>사례관리 평가체계 통합 도구 시뮬레이션 (v8.5 자문 시연판)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'맑은 고딕','Malgun Gothic','Apple SD Gothic Neo',sans-serif;background:#f0f2f5;color:#222;font-size:15px}
+.header{background:#1F4E79;color:#fff;padding:14px 32px;display:flex;align-items:center;justify-content:space-between}
+.header h1{font-size:17px;font-weight:500}
+.header span{font-size:11px;opacity:0.65}
+.container{max-width:860px;margin:0 auto;padding:20px 14px}
+.tab-bar{display:flex;gap:2px;border-bottom:2px solid #1F4E79;margin-bottom:16px;background:#fff;border-radius:8px 8px 0 0;padding:0 6px;overflow-x:auto}
+.tab{padding:11px 16px;font-size:12px;border:none;background:none;cursor:pointer;color:#666;border-bottom:3px solid transparent;margin-bottom:-2px;transition:all 0.15s;font-family:inherit;font-weight:500;white-space:nowrap}
+.tab.active{color:#1F4E79;border-bottom-color:#1F4E79}
+.tab:hover:not(.active){color:#333;background:#f0f4f8}
+.tab.skipped{color:#ccc;pointer-events:none;text-decoration:line-through}
+.page{display:none}.page.active{display:block}
+.progress-bar{height:4px;background:#ddd;border-radius:2px;margin-bottom:18px;overflow:hidden}
+.progress-fill{height:100%;background:#1F4E79;border-radius:2px;transition:width 0.3s}
+.card{background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px 20px;margin-bottom:12px}
+.card-title{font-size:13px;font-weight:600;color:#1F4E79;padding-bottom:10px;margin-bottom:12px;border-bottom:1.5px solid #e8eef5;display:flex;align-items:center;gap:8px}
+.card-title .num{background:#1F4E79;color:#fff;border-radius:50%;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+.section-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:0.07em;color:#999;padding-bottom:8px;margin-bottom:10px;border-bottom:1px solid #eee}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+label{font-size:12px;color:#555;display:block;margin-bottom:3px;font-weight:500}
+input[type=number],input[type=text],select,textarea{width:100%;padding:7px 10px;font-size:13px;font-family:inherit;background:#f9f9f9;border:1px solid #ccc;border-radius:6px;color:#222;outline:none}
+textarea{resize:vertical;min-height:60px;line-height:1.5}
+input:focus,select:focus,textarea:focus{border-color:#1F4E79;background:#fff;box-shadow:0 0 0 2px #1F4E7918}
+.scale-table{width:100%;border-collapse:collapse;font-size:13px}
+.scale-table th{background:#1F4E79;color:#fff;font-size:11px;font-weight:500;padding:7px 10px;text-align:left}
+.scale-table td{padding:7px 10px;border-bottom:1px solid #eee;vertical-align:middle}
+.scale-table tr:nth-child(even) td{background:#f8f9fa}
+.scale-table tr:last-child td{border-bottom:none}
+.scale-input{width:78px;padding:5px 8px;font-size:14px;text-align:center;font-family:inherit;background:#fffde7;border:1.5px solid #f0c040;border-radius:6px;color:#222;outline:none}
+.scale-input:focus{border-color:#e6a800;background:#fff9e0}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;white-space:nowrap}
+.badge-ok{background:#e8f5e9;color:#2e7d32}
+.badge-warn{background:#fff8e1;color:#c75000}
+.badge-danger{background:#ffebee;color:#c62828}
+.badge-neutral{background:#f5f5f5;color:#666}
+.result-box{border-radius:10px;padding:14px 18px;margin-bottom:10px;border:1.5px solid}
+.result-type1{background:#ffebee;border-color:#ef9a9a;color:#b71c1c}
+.result-type2{background:#fff8e1;border-color:#ffe082;color:#c75000}
+.result-type3{background:#e3f2fd;border-color:#90caf9;color:#1565c0}
+.result-type4{background:#e8f5e9;border-color:#a5d6a7;color:#2e7d32}
+.result-title{font-size:19px;font-weight:600;margin-bottom:4px}
+.result-sub{font-size:12px;opacity:0.85}
+.result-reason{font-size:11px;margin-top:6px;opacity:0.7;background:rgba(255,255,255,0.5);padding:5px 9px;border-radius:5px}
+.warn-alert{background:#fff8e1;border:1.5px solid #ffe082;color:#c75000;border-radius:8px;padding:9px 13px;font-size:12px;margin-top:7px}
+.danger-alert{background:#ffebee;border:1.5px solid #ef9a9a;color:#c62828;border-radius:8px;padding:9px 13px;font-size:12px;margin-top:7px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:#fff;border:1px solid #ddd;border-radius:8px;padding:10px;text-align:center}
+.stat-label{font-size:10px;color:#888;margin-bottom:3px}
+.stat-val{font-size:20px;font-weight:600;color:#222}
+.step-flow{display:flex;gap:5px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.step-node{min-width:95px;padding:10px 8px;border-radius:8px;text-align:center;font-size:11px;border:1.5px solid #ccc;background:#f5f5f5;color:#888;line-height:1.5}
+.step-node b{font-size:12px;color:#555;display:block}
+.step-node.matched{background:#1F4E79;border-color:#1F4E79;color:#fff}
+.step-node.matched b{color:#fff}
+.step-node.bypassed{opacity:0.28}
+.arrow{color:#bbb;font-size:16px}
+.ck-table{width:100%;border-collapse:collapse;font-size:13px}
+.ck-table th{background:#1F4E79;color:#fff;font-size:11px;padding:7px 10px;text-align:left}
+.ck-table td{padding:9px 10px;border-bottom:1px solid #eee;vertical-align:middle}
+.ck-table tr:nth-child(even) td{background:#f8f9fa}
+.ck-table tr:last-child td{border-bottom:none}
+.factor-name{font-size:13px;font-weight:500}
+.factor-sub{font-size:11px;color:#888;margin-top:2px;line-height:1.4}
+.check-btn{padding:5px 12px;font-size:12px;border:1.5px solid #ccc;border-radius:20px;cursor:pointer;background:#fff;color:#555;font-family:inherit;font-weight:500}
+.check-btn:hover{background:#f0f4f8}
+.check-btn.sel-up{background:#ffebee;border-color:#ef9a9a;color:#c62828}
+.check-btn.sel-down{background:#e8f5e9;border-color:#a5d6a7;color:#2e7d32}
+.check-btn.sel-na{background:#f5f5f5;border-color:#bbb;color:#888}
+.guide-table{width:100%;border-collapse:collapse;font-size:12px}
+.guide-table th{background:#37618e;color:#fff;padding:7px 10px;text-align:left;font-size:11px;font-weight:500}
+.guide-table td{padding:8px 10px;border-bottom:1px solid #eee;vertical-align:top;line-height:1.5}
+.guide-table tr:nth-child(even) td{background:#f4f7fb}
+.guide-table tr:last-child td{border-bottom:none}
+.group-cell{font-weight:600;color:#1F4E79;white-space:nowrap;font-size:12px}
+.opinion-input{width:100%;padding:5px 8px;font-size:12px;font-family:inherit;background:#f9f9f9;border:1px solid #ccc;border-radius:5px;color:#222;outline:none}
+.opinion-input:focus{border-color:#1F4E79;background:#fff}
+.extra-table{width:100%;border-collapse:collapse;font-size:13px}
+.extra-table th{background:#37618e;color:#fff;font-size:11px;padding:7px 10px;text-align:left;font-weight:500}
+.extra-table td{padding:7px 10px;border-bottom:1px solid #eee;vertical-align:middle}
+.extra-table tr:nth-child(even) td{background:#f8f9fa}
+.extra-table tr:last-child td{border-bottom:none}
+.yn-select{width:80px;padding:4px 6px;font-size:12px;font-family:inherit;background:#f9f9f9;border:1px solid #ccc;border-radius:5px;outline:none}
+.score-input-sm{width:90px;padding:4px 7px;font-size:12px;font-family:inherit;background:#fffde7;border:1px solid #f0c040;border-radius:5px;outline:none}
+.dev-table{width:100%;border-collapse:collapse;font-size:13px}
+.dev-table th{background:#37618e;color:#fff;font-size:11px;padding:7px 10px;text-align:left;font-weight:500}
+.dev-table td{padding:8px 10px;border-bottom:1px solid #eee;vertical-align:middle}
+.dev-table tr:nth-child(even) td{background:#f8f9fa}
+.dev-table tr:last-child td{border-bottom:none}
+.info-note{background:#f4f7fb;border-left:3px solid #90b4d8;padding:8px 12px;font-size:11px;color:#555;border-radius:0 5px 5px 0;margin-top:8px;line-height:1.6}
+.sign-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.btn-nav{display:flex;justify-content:space-between;margin-top:18px}
+.btn-primary{padding:9px 24px;background:#1F4E79;color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-family:inherit;font-weight:500}
+.btn-primary:hover{background:#16396e}
+.btn-primary:active{transform:scale(0.98)}
+.btn-secondary{padding:9px 18px;background:#fff;color:#555;border:1.5px solid #ccc;border-radius:7px;cursor:pointer;font-size:13px;font-family:inherit}
+.btn-secondary:hover{background:#f5f5f5}
+.track-btn{padding:7px 16px;font-size:12px;border:1.5px solid #ccc;border-radius:20px;cursor:pointer;background:#fff;color:#555;font-family:inherit;font-weight:500}
+.track-btn.active{background:#1F4E79;border-color:#1F4E79;color:#fff}
+.track-bc-notice{background:#fff8e1;border:1.5px solid #ffe082;color:#c75000;border-radius:8px;padding:11px 14px;font-size:12px;margin-bottom:12px}
+.iv-type-note{font-size:12px;color:#1F4E79;background:#f4f7fb;border:1px solid #dce6f0;border-radius:7px;padding:9px 12px;margin-bottom:12px}
+.iv-group{margin-bottom:10px}
+.iv-group-label{font-size:11px;font-weight:600;color:#888;margin-bottom:6px}
+.iv-chip{display:inline-block;margin:0 6px 6px 0;padding:6px 13px;border-radius:20px;border:1.5px solid #ccc;background:#fff;color:#333;font-size:12px;font-family:inherit;cursor:pointer}
+.iv-chip:hover{border-color:#1F4E79}
+.iv-chip.sel{background:#1F4E79;border-color:#1F4E79;color:#fff;font-weight:600}
+.iv-summary{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:#555;margin-top:10px;padding-top:10px;border-top:1px solid #eee}
+@media(max-width:600px){
+  .row{grid-template-columns:1fr}
+  .stat-grid{grid-template-columns:1fr 1fr}
+  .step-node{min-width:68px;font-size:10px;padding:7px 4px}
+  .tab{padding:9px 8px;font-size:11px}
+  .sign-row{grid-template-columns:1fr}
+  .container{padding:10px 8px}
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>사례관리 평가체계 통합 도구 시뮬레이션</h1>
+  <span>안산마음건강트라우마센터 · v8.5(자문 시연판) · 2-Tier 통합</span>
+</div>
+<div class="container">
+<div class="tab-bar">
+  <button class="tab active"  id="tab-p1" onclick="showPage('p1',0)">① 대상자 정보</button>
+  <button class="tab" id="tab-p5" onclick="showPage('p5',1)" style="display:none">② 대체사정 (B/C)</button>
+  <button class="tab" id="tab-p2" onclick="showPage('p2',2)">② 척도 입력 (Tier1)</button>
+  <button class="tab" id="tab-p3" onclick="showPage('p3',3)">③ 자동 분류 결과</button>
+  <button class="tab" id="tab-p4" onclick="showPage('p4',4)">④ 임상 판정 (Tier2)</button>
+</div>
+<div class="progress-bar"><div class="progress-fill" id="prog" style="width:25%"></div></div>
+
+<!-- PAGE 1 -->
+<div id="p1" class="page active">
+  <div class="card">
+    <div class="card-title"><span class="num">1</span> 기본 정보 입력</div>
+    <div class="row">
+      <div><label>이름 / ID</label><input type="text" id="pid" placeholder="예: ANS-2026-001"></div>
+      <div><label>평가일</label><input type="text" id="pdate" placeholder="예: 2026-03-15"></div>
+    </div>
+    <div class="row">
+      <div><label>평가자</label><input type="text" id="prater" placeholder="성명 입력"></div>
+      <div><label>평가 회차</label><select id="pround"><option>1회차</option><option>2회차</option><option>3회차</option><option>4회차 이상</option></select></div>
+    </div>
+    <div class="row">
+      <div><label>대상군</label>
+        <select id="pgroup">
+          <option value="">-- 선택하세요 --</option>
+          <option value="parent">유가족 (부모)</option>
+          <option value="spouse">유가족 (배우자)</option>
+          <option value="sibling">유가족 (형제자매)</option>
+          <option value="grandparent">유가족 (조부모/친척)</option>
+          <option value="survivor">생존자</option>
+          <option value="survparent">생존자 (부모)</option>
+          <option value="survsibling">생존자 (형제자매)</option>
+          <option value="indirect">간접피해자</option>
+        </select>
+      </div>
+      <div><label>현재 연령 (만)</label><input type="number" id="page" min="0" max="100" placeholder="만 나이"></div>
+    </div>
+    <div id="dev-stage-label" style="font-size:12px;color:#1F4E79;margin-top:4px;font-weight:500"></div>
+    <hr style="border:none;border-top:1px solid #eee;margin:14px 0">
+    <div>
+      <label>평가 유형 선택</label>
+      <div style="display:flex;gap:8px;margin-top:7px;flex-wrap:wrap">
+        <button class="track-btn active" id="trackA" onclick="selectTrack('A')">A — 자가보고</button>
+        <button class="track-btn" id="trackB" onclick="selectTrack('B')">B — 기능관찰</button>
+        <button class="track-btn" id="trackC" onclick="selectTrack('C')">C — 임상요약</button>
+      </div>
+      <div style="font-size:11px;color:#aaa;margin-top:6px">A: 직접 응답 가능 &nbsp;|&nbsp; B: 기능관찰 기반 &nbsp;|&nbsp; C: 임상기록 기반 (B/C → 대체사정 실시)</div>
+      <!-- 진행 흐름 표시 -->
+      <div id="flow-indicator" style="margin-top:12px;padding:10px 14px;border-radius:8px;background:#f0f4f8;border:1px solid #d0dce8;font-size:12px">
+        <span style="font-weight:600;color:#1F4E79;margin-right:6px">진행 경로:</span>
+        <span id="flow-text" style="color:#555">① 대상자 정보 → <strong>② 척도 입력</strong> → ③ 자동 분류 → ④ 임상 판정</span>
+      </div>
+    </div>
+  </div>
+  <div class="btn-nav"><div></div><button class="btn-primary" id="btn-next-p1" onclick="nextFromP1()">다음 단계 →</button></div>
+</div>
+
+<!-- PAGE 2 -->
+<div id="p2" class="page">
+  <div id="bc-notice" class="track-bc-notice" style="display:none">
+    ⚠️ <strong>B/C트랙 적용 중</strong> — 척도 점수 입력 불필요. 대체사정_평가거부자 시트 절차(최소 안전 확인 면담 + 기능 관찰 사정)를 실시한 후 Step 3으로 이동하세요.
+    <div style="margin-top:8px"><button class="btn-primary" style="font-size:12px;padding:6px 16px" onclick="goTo('p5')">→ 대체사정 양식으로 이동</button></div>
+  </div>
+  <div class="card" id="scale-card">
+    <div class="card-title"><span class="num">2</span> 척도별 총점 입력 — 노란 셀에 해당</div>
+    <table class="scale-table">
+      <thead><tr><th style="width:185px">척도</th><th style="width:100px">점수 입력</th><th style="width:80px">범위</th><th>표준초과</th><th>중증초과</th></tr></thead>
+      <tbody>
+        <tr><td><b>PHQ-9</b> 우울</td><td><input class="scale-input" type="number" id="s1" min="0" max="27" oninput="calcAll()"></td><td style="color:#aaa;font-size:11px">0–27</td><td id="b1s"></td><td id="b1e"></td></tr>
+        <tr><td><b>GAD-7</b> 불안</td><td><input class="scale-input" type="number" id="s2" min="0" max="21" oninput="calcAll()"></td><td style="color:#aaa;font-size:11px">0–21</td><td id="b2s"></td><td id="b2e"></td></tr>
+        <tr><td><b>PCL-5</b> PTSD</td><td><input class="scale-input" type="number" id="s3" min="0" max="80" oninput="calcAll()"></td><td style="color:#aaa;font-size:11px">0–80</td><td id="b3s"></td><td id="b3e"></td></tr>
+        <tr><td><b>PHQ-15</b> 신체화</td><td><input class="scale-input" type="number" id="s4" min="0" max="30" oninput="calcAll()"></td><td style="color:#aaa;font-size:11px">0–30</td><td id="b4s"></td><td id="b4e"></td></tr>
+        <tr><td><b>ICG</b> 복합애도</td><td><input class="scale-input" type="number" id="s5" min="0" max="76" oninput="calcAll()"></td><td style="color:#aaa;font-size:11px">0–76</td><td id="b5s"></td><td id="b5e"></td></tr>
+        <tr><td><b>SDS</b> 기능장애</td><td><input class="scale-input" type="number" id="s6" min="0" max="30" oninput="calcAll()"></td><td style="color:#aaa;font-size:11px">0–30</td><td id="b6s"></td><td id="b6e"></td></tr>
+        <tr><td><b>P4</b> 자살위험</td><td><input class="scale-input" type="number" id="s7" min="0" max="4" oninput="calcAll()"></td><td style="color:#aaa;font-size:11px">0–4</td><td id="b7s"></td><td id="b7e"></td></tr>
+        <tr><td><b>사회적 지지</b> (명 수)</td><td><input class="scale-input" type="number" id="s8" min="0" max="99" oninput="calcAll()"></td><td style="color:#aaa;font-size:11px">0~</td><td id="b8s"></td><td id="b8e"></td></tr>
+      </tbody>
+    </table>
+    <div style="font-size:10px;color:#bbb;margin-top:8px">절단점 — PHQ-9(10/15) GAD-7(10/15) PCL-5(31/44) PHQ-15(10/15) ICG(25/35) SDS(10/15) P4(1/2)</div>
+  </div>
+  <div class="btn-nav">
+    <button class="btn-secondary" onclick="goTo('p1')">← 이전</button>
+    <button class="btn-primary" onclick="goTo('p3')">자동 분류 결과 보기 →</button>
+  </div>
+</div>
+
+<!-- PAGE 3 -->
+<div id="p3" class="page">
+  <div class="stat-grid" id="stat-grid">
+    <div class="stat"><div class="stat-label">표준초과 수</div><div class="stat-val" id="st-std">–</div></div>
+    <div class="stat"><div class="stat-label">중증초과 수</div><div class="stat-val" id="st-sev">–</div></div>
+    <div class="stat"><div class="stat-label">경로 A 충족</div><div class="stat-val" id="st-ra" style="font-size:15px">–</div></div>
+    <div class="stat"><div class="stat-label">경로 B 충족</div><div class="stat-val" id="st-rb" style="font-size:15px">–</div></div>
+  </div>
+  <div id="result-box"></div>
+  <div id="alert-box"></div>
+  <div style="margin-top:16px">
+    <div class="section-label" style="padding-top:0">분류 흐름</div>
+    <div class="step-flow">
+      <div class="step-node" id="sn1"><b>Step 1</b>위기관리<br><span style="font-size:10px">유형 1</span></div>
+      <div class="arrow">›</div>
+      <div class="step-node" id="sn2"><b>Step 2</b>집중관리<br><span style="font-size:10px">유형 2</span></div>
+      <div class="arrow">›</div>
+      <div class="step-node" id="sn3"><b>Step 3</b>일반관리<br><span style="font-size:10px">유형 3</span></div>
+      <div class="arrow">›</div>
+      <div class="step-node" id="sn4"><b>Step 4</b>연결유지<br><span style="font-size:10px">유형 4</span></div>
+    </div>
+  </div>
+  <div class="btn-nav">
+    <button class="btn-secondary" onclick="goTo('p2')">← 이전</button>
+    <button class="btn-primary" onclick="goTo('p4')">Tier2 임상 판정으로 →</button>
+  </div>
+</div>
+
+<!-- PAGE 4 -->
+<div id="p4" class="page">
+
+  <!-- 섹션 3: 체크리스트 -->
+  <div class="card">
+    <div class="card-title"><span class="num">3</span> <span class="badge badge-neutral" style="font-size:11px">참고용 가이드(필수 아님)</span> 상/하향 조정 체크리스트 <span style="font-size:11px;font-weight:400;color:#888;margin-left:4px">참고용 — 면담 기반 해당사항 작성</span></div>
+    <table class="ck-table">
+      <thead><tr><th>평가 요인 / 세부 내용</th><th style="width:80px;text-align:center">상향</th><th style="width:80px;text-align:center">하향</th><th style="width:80px;text-align:center">해당없음</th><th style="width:160px">소견</th></tr></thead>
+      <tbody>
+        <tr><td><div class="factor-name">1. 최근 중대 스트레스</div><div class="factor-sub">가족 사망, 경제위기, 기념일(4.16) 전후 악화</div></td><td style="text-align:center"><button class="check-btn" id="ck1-up" onclick="toggleCk(1,'up')">▲ 상향</button></td><td style="text-align:center"><button class="check-btn" id="ck1-down" onclick="toggleCk(1,'down')">▼ 하향</button></td><td style="text-align:center"><button class="check-btn" id="ck1-na" onclick="toggleCk(1,'na')">— N/A</button></td><td><input class="opinion-input" type="text" placeholder="소견" id="ck1-note"></td></tr>
+        <tr><td><div class="factor-name">2. 보호요인 수준</div><div class="factor-sub">↑ 지지체계 0~1명, 치료거부/중단 이력, 기능저하<br>↓ 지지체계 3명↑, 안정적 치료 참여, 직업/학업 유지</div></td><td style="text-align:center"><button class="check-btn" id="ck2-up" onclick="toggleCk(2,'up')">▲ 상향</button></td><td style="text-align:center"><button class="check-btn" id="ck2-down" onclick="toggleCk(2,'down')">▼ 하향</button></td><td style="text-align:center"><button class="check-btn" id="ck2-na" onclick="toggleCk(2,'na')">— N/A</button></td><td><input class="opinion-input" type="text" placeholder="소견" id="ck2-note"></td></tr>
+        <tr><td><div class="factor-name">3. 추가 위험요인</div><div class="factor-sub">물질사용, 만성통증, 법적문제, 대인갈등, 주거불안 (2개↑ 상향)<br>⚠ 자살시도력 → 상향 필수 (예외 없음)</div></td><td style="text-align:center"><button class="check-btn" id="ck3-up" onclick="toggleCk(3,'up')">▲ 상향</button></td><td style="text-align:center"><button class="check-btn" id="ck3-down" onclick="toggleCk(3,'down')">▼ 하향</button></td><td style="text-align:center"><button class="check-btn" id="ck3-na" onclick="toggleCk(3,'na')">— N/A</button></td><td><input class="opinion-input" type="text" placeholder="소견" id="ck3-note"></td></tr>
+        <tr><td><div class="factor-name">4. 점수-기능 일치도</div><div class="factor-sub">↑ 낮은 점수+기능저하 (축소보고) &nbsp;|&nbsp; ↓ 높은 점수+기능 양호 (과대보고)</div></td><td style="text-align:center"><button class="check-btn" id="ck4-up" onclick="toggleCk(4,'up')">▲ 상향</button></td><td style="text-align:center"><button class="check-btn" id="ck4-down" onclick="toggleCk(4,'down')">▼ 하향</button></td><td style="text-align:center"><button class="check-btn" id="ck4-na" onclick="toggleCk(4,'na')">— N/A</button></td><td><input class="opinion-input" type="text" placeholder="소견" id="ck4-note"></td></tr>
+        <tr><td><div class="factor-name">5. 서비스 강도 요구도</div><div class="factor-sub">↑ 집중서비스 요청, 위기 접촉 빈번 &nbsp;|&nbsp; ↓ 서비스 축소 희망, 자기관리 가능</div></td><td style="text-align:center"><button class="check-btn" id="ck5-up" onclick="toggleCk(5,'up')">▲ 상향</button></td><td style="text-align:center"><button class="check-btn" id="ck5-down" onclick="toggleCk(5,'down')">▼ 하향</button></td><td style="text-align:center"><button class="check-btn" id="ck5-na" onclick="toggleCk(5,'na')">— N/A</button></td><td><input class="opinion-input" type="text" placeholder="소견" id="ck5-note"></td></tr>
+      </tbody>
+    </table>
+    <div class="info-note" style="margin-top:10px">판정 시 참고: 조정은 체크 개수가 아니라 <strong>가장 무게 있는 요인</strong>으로 판단하고, 그 요인을 아래 "주된 조정 근거"와 조정 사유에 적습니다.<br>우선순위: ① 자살시도력·자살위험 신호(상향 필수) → ② 점수-기능 불일치(축소보고)·기능저하·최근 중대 스트레스 → ③ 보호요인·추가 위험요인 → ④ 서비스 요구도·대상자 희망. 서비스 축소 희망 같은 하향 요인은 안전 신호를 상쇄하지 않습니다.<br>규칙: 조정은 한 단계 안에서만 / 유형1 → 유형3·4 직접 하향 불가 / 조정 사유 필수 기재</div>
+    <div id="ck-summary" style="margin-top:10px"></div>
+  </div>
+
+  <!-- 섹션 4: 대상군·발달단계 가이드 -->
+  <div class="card">
+    <div class="card-title"><span class="num">4</span> <span class="badge badge-neutral" style="font-size:11px">참고용 가이드(필수 아님)</span> 대상군별 · 발달단계 임상 판단 가이드 <span style="font-size:11px;font-weight:400;color:#888;margin-left:4px">● 임상가 판단 후 반영</span></div>
+    <div class="section-label">대상군별 가이드</div>
+    <table class="guide-table">
+      <thead><tr><th style="width:105px">대상군</th><th>임상 가이드</th><th style="width:175px">검토 시 의견</th></tr></thead>
+      <tbody>
+        <tr id="gr-parent"><td class="group-cell">유가족 (부모)</td><td>ICG 경계선(25~34) + 기념일 반응 → 상향 검토. P4 자살위험 필수 확인. 부부관계 갈등 탐색. 의미상실 깊이 평가. 생존 자녀 방치 가능성 확인.</td><td><input class="opinion-input" type="text" placeholder="소견 기재" id="op-parent"></td></tr>
+        <tr id="gr-spouse"><td class="group-cell">유가족 (배우자)</td><td>SDS 기능장애 중점 검토, 양육 부담(미성년 자녀) 확인. 경제적 위기 여부. FSSQ 사회적 지지 심층 평가 고려.</td><td><input class="opinion-input" type="text" placeholder="소견 기재" id="op-spouse"></td></tr>
+        <tr id="gr-sibling"><td class="group-cell">유가족 (형제자매)</td><td>'잊혀진 슬픔' 적극 탐색. 부모 애도에 가려진 정서적 방치 확인. 가족 내 역할 변화(과도한 책임감). 청년기면 발달과업 체크리스트 확인.</td><td><input class="opinion-input" type="text" placeholder="소견 기재" id="op-sibling"></td></tr>
+        <tr id="gr-grandparent"><td class="group-cell">유가족 (조부모/친척)</td><td>이중 애도(손자녀+자녀 고통) 확인. PHQ-15 신체화·만성질환 동반이환. 고령 시 인지기능 관찰. 돌봄 부담도 검토.</td><td><input class="opinion-input" type="text" placeholder="소견 기재" id="op-grandparent"></td></tr>
+        <tr id="gr-survivor"><td class="group-cell">생존자</td><td>PCL-5 경계선(31~43) + 신체화 동반, 발달과업 체크리스트 실시. 동료 생존자 위기소식 따른 재활성화 → 상향 검토. 죄책감·회피 패턴 확인.</td><td><input class="opinion-input" type="text" placeholder="소견 기재" id="op-survivor"></td></tr>
+        <tr id="gr-survparent"><td class="group-cell">생존자 (부모)</td><td>GAD-7 불안·PCL-5 재경험 중점 확인. 생존 자녀의 증상 악화·위기 소식 시 재활성화 → 상향 검토. 생존 자녀와의 소통 단절·양육 어려움 탐색. 참사 이후 가족 내 사망(질병·자살)이 있으면 P4 재확인. ICG는 상실 선별 해당 시에만 검토.</td><td><input class="opinion-input" type="text" placeholder="소견 기재" id="op-survparent"></td></tr>
+        <tr id="gr-survsibling"><td class="group-cell">생존자 (형제자매)</td><td>부모 관심이 생존 형제에게 쏠려 생긴 정서적 방치·역할 과부하(과도한 책임감) 탐색. 점수가 낮아도 일부는 외상 스트레스가 높음 → PCL-5 하위 증상과 면담으로 확인. 생존 형제의 위기 소식 시 재활성화 → 상향 검토. 친구·지인 상실이 있으면 ICG. 청년기면 발달과업 체크리스트 확인.</td><td><input class="opinion-input" type="text" placeholder="소견 기재" id="op-survsibling"></td></tr>
+        <tr id="gr-indirect"><td class="group-cell">간접피해자</td><td>2개 척도 경계선이면 하향 검토 가능. 간접 노출 수준·기간 고려.</td><td><input class="opinion-input" type="text" placeholder="소견 기재" id="op-indirect"></td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:16px"></div>
+    <div class="section-label">발달단계 임상 가이드</div>
+    <div id="dev-stage-display" style="font-size:12px;color:#888;margin-bottom:8px">연령 입력 시 해당 발달단계가 강조됩니다.</div>
+    <table class="guide-table">
+      <thead><tr><th style="width:125px">발달단계</th><th>추가 평가 영역 가이드</th><th style="width:175px">확인 시 소견</th></tr></thead>
+      <tbody>
+        <tr id="dev-1"><td class="group-cell">성인모색기 (18–25세)</td><td>진로 탐색 / 정체성 확립 / 대인관계 형성 / 분리-개별화 / 외상 재활성화 <span style="font-size:10px;color:#888">[Arnett(2000)]</span></td><td><input class="opinion-input" type="text" placeholder="소견" id="op-dev1"></td></tr>
+        <tr id="dev-2"><td class="group-cell">성인초기 (26–39세)</td><td>직업 안정성 / 파트너십·결혼 / 경제적 독립 / 양육 기능 / 생존자 죄책감 재활성화 / 물질 사용(AUDIT-C) / 외상의 세대간 전이 <span style="font-size:10px;color:#888">[Erikson(1968) Stage 6]</span></td><td><input class="opinion-input" type="text" placeholder="소견" id="op-dev2"></td></tr>
+        <tr id="dev-3"><td class="group-cell">중년기 (40–64세)</td><td>신체 건강(PHQ-15) / 은퇴·역할 상실 / 부부관계 / 의미 재구성 / 애도 만성화 / 생존 자녀 관계 / 경력 발전 / 세대간 역할 전환 <span style="font-size:10px;color:#888">[Erikson(1968) Stage 7]</span></td><td><input class="opinion-input" type="text" placeholder="소견" id="op-dev3"></td></tr>
+        <tr id="dev-4"><td class="group-cell">노년기 (65세↑)</td><td>인지 기능(MMSE/MoCA 의뢰) / 다중 상실 누적 / 신체 기능(ADL) / 돌봄 필요도 / 생의 마무리 <span style="font-size:10px;color:#888">[Erikson(1968) Stage 8; WHO 65세]</span></td><td><input class="opinion-input" type="text" placeholder="소견" id="op-dev4"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 섹션 5: 추가 임상 지표 -->
+  <div class="card">
+    <div class="card-title"><span class="num">5</span> <span class="badge badge-neutral" style="font-size:11px">참고용 가이드(필수 아님)</span> 추가 임상 지표 <span style="font-size:11px;font-weight:400;color:#888;margin-left:4px">● 선택적 실시</span></div>
+    <table class="extra-table">
+      <thead><tr><th style="width:155px">도구</th><th style="width:85px">실시 여부</th><th style="width:105px">점수/결과</th><th>소견</th></tr></thead>
+      <tbody>
+        <tr><td><b>K-PTED</b> 울분</td><td><select class="yn-select" id="ex1-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex1-sc" placeholder="점수"></td><td><input class="opinion-input" type="text" id="ex1-op" placeholder="소견"></td></tr>
+        <tr><td><b>AUDIT-C</b> 음주</td><td><select class="yn-select" id="ex2-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex2-sc" placeholder="점수"></td><td><input class="opinion-input" type="text" id="ex2-op" placeholder="소견"></td></tr>
+        <tr><td><b>CD-RISC</b> 회복탄력성</td><td><select class="yn-select" id="ex3-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex3-sc" placeholder="점수"></td><td><input class="opinion-input" type="text" id="ex3-op" placeholder="소견"></td></tr>
+        <tr><td><b>FSSQ</b> 사회적 지지</td><td><select class="yn-select" id="ex4-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex4-sc" placeholder="점수"></td><td><input class="opinion-input" type="text" id="ex4-op" placeholder="소견"></td></tr>
+        <tr><td><b>BDI-II</b> 우울 심층</td><td><select class="yn-select" id="ex5-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex5-sc" placeholder="점수"></td><td><input class="opinion-input" type="text" id="ex5-op" placeholder="소견"></td></tr>
+        <tr><td><b>C-SSRS</b> 자살 심층</td><td><select class="yn-select" id="ex6-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex6-sc" placeholder="점수"></td><td><input class="opinion-input" type="text" id="ex6-op" placeholder="소견"></td></tr>
+        <tr><td><b>수면</b></td><td><select class="yn-select" id="ex7-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex7-sc" placeholder="결과"></td><td><input class="opinion-input" type="text" id="ex7-op" placeholder="소견"></td></tr>
+        <tr><td><b>화병척도</b></td><td><select class="yn-select" id="ex8-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex8-sc" placeholder="점수"></td><td><input class="opinion-input" type="text" id="ex8-op" placeholder="소견"></td></tr>
+        <tr><td><b>인지기능</b></td><td><select class="yn-select" id="ex9-yn"><option value="">–</option><option>실시</option><option>미실시</option></select></td><td><input class="score-input-sm" type="text" id="ex9-sc" placeholder="결과"></td><td><input class="opinion-input" type="text" id="ex9-op" placeholder="소견"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 섹션 6: 발달과업 체크리스트 -->
+  <div class="card">
+    <div class="card-title"><span class="num">6</span> <span class="badge badge-neutral" style="font-size:11px">참고용 가이드(필수 아님)</span> 발달과업 체크리스트 <span style="font-size:11px;font-weight:400;color:#888;margin-left:4px">● 생존자·청년 형제자매 해당 시 선택 실시</span></div>
+    <div class="info-note" style="margin-bottom:12px">N 3개↑ → 현저한 지연 (상향 근거) &nbsp;|&nbsp; N 1–2개 → 부분 지연 (모니터링 강화)</div>
+    <table class="dev-table">
+      <thead><tr><th>문항</th><th style="width:75px;text-align:center">Y / N</th><th style="width:180px">소견</th></tr></thead>
+      <tbody>
+        <tr><td>1. 현재 학업 또는 직업 활동에 참여하고 있습니까?</td><td style="text-align:center"><select class="yn-select" id="dv1" onchange="calcDev()"><option value="">–</option><option>Y</option><option>N</option></select></td><td><input class="opinion-input" type="text" placeholder="소견"></td></tr>
+        <tr><td>2. 경제적으로 독립적입니까? (자립 생활 가능)</td><td style="text-align:center"><select class="yn-select" id="dv2" onchange="calcDev()"><option value="">–</option><option>Y</option><option>N</option></select></td><td><input class="opinion-input" type="text" placeholder="소견"></td></tr>
+        <tr><td>3. 안정적인 대인관계(친구, 파트너)가 있습니까?</td><td style="text-align:center"><select class="yn-select" id="dv3" onchange="calcDev()"><option value="">–</option><option>Y</option><option>N</option></select></td><td><input class="opinion-input" type="text" placeholder="소견"></td></tr>
+        <tr><td>4. 향후 진로/생활에 대한 계획이 있습니까?</td><td style="text-align:center"><select class="yn-select" id="dv4" onchange="calcDev()"><option value="">–</option><option>Y</option><option>N</option></select></td><td><input class="opinion-input" type="text" placeholder="소견"></td></tr>
+        <tr><td>5. 일상생활을 스스로 관리(식사, 수면, 위생)할 수 있습니까?</td><td style="text-align:center"><select class="yn-select" id="dv5" onchange="calcDev()"><option value="">–</option><option>Y</option><option>N</option></select></td><td><input class="opinion-input" type="text" placeholder="소견"></td></tr>
+      </tbody>
+    </table>
+    <div id="dev-result" style="margin-top:10px;font-size:13px;font-weight:500;min-height:20px"></div>
+  </div>
+
+  <!-- 섹션 7: 최종 판정 -->
+  <div class="card">
+    <div class="card-title"><span class="num">7</span> 임상가 면담 최종 유형 판정 <span style="color:#c62828;font-weight:700">(필수)</span></div>
+    <div id="final-result" style="margin-bottom:14px"></div>
+    <div class="row">
+      <div><label>조정 방향</label>
+        <select id="adj-dir">
+          <option value="">-- 선택 --</option>
+          <option>유지</option><option>1단계 상향</option><option>1단계 하향</option><option>상향 필수 (자살시도력)</option>
+        </select>
+      </div>
+      <div><label>최종 확정 유형</label>
+        <select id="final-type-sel">
+          <option value="">-- 선택 --</option>
+          <option value="1">유형 1 — 위기관리</option>
+          <option value="2">유형 2 — 집중관리</option>
+          <option value="3">유형 3 — 일반관리</option>
+          <option value="4">유형 4 — 연결유지</option>
+        </select>
+      </div>
+    </div>
+    <div style="margin-top:8px"><label>주된 조정 근거 (한 가지, 유지일 때도 선택)</label>
+      <select id="adj-basis">
+        <option value="">-- 선택 --</option>
+        <option>자살시도력·자살위험 신호</option>
+        <option>점수-기능 불일치 (축소보고 의심)</option>
+        <option>점수-기능 불일치 (과대보고 의심)</option>
+        <option>최근 중대 스트레스·기념일 반응</option>
+        <option>보호요인 부족</option>
+        <option>보호요인 충분</option>
+        <option>추가 위험요인</option>
+        <option>서비스 요구도·대상자 희망</option>
+        <option>대상군·발달단계 가이드</option>
+        <option>대체사정 결과 (B/C트랙)</option>
+        <option>조정 근거 없음 (자동배치 유지)</option>
+      </select>
+    </div>
+    <div style="margin-top:8px"><label>조정 사유 (필수 기재)</label><textarea id="adj-reason" placeholder="예) 자살시도력 확인됨(주된 근거). 사회적 지지 0명 고립 상태. → 유형 1로 상향 확정."></textarea></div>
+    <div style="margin-top:14px">
+      <div class="section-label">서명</div>
+      <div class="sign-row">
+        <div><label>평가자</label><input type="text" id="sign-rater" placeholder="성명"></div>
+        <div><label>수퍼바이저</label><input type="text" id="sign-super" placeholder="성명"></div>
+        <div><label>확정 일자</label><input type="text" id="sign-date" placeholder="예: 2026-03-15"></div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:#aaa;margin-top:12px;padding-top:10px;border-top:1px solid #eee">
+      ※ 알고리즘 배치는 제안이며, 위 최종 유형이 공식 확정 결과입니다.<br>
+      ※ 자살시도력 확인 시 상향은 예외 없이 적용됩니다. (임상 면담에서 별도 확인)
+    </div>
+  </div>
+
+  <!-- 섹션 8: 개입 계획 (intervention.html 연결) -->
+  <div class="card" id="iv-card">
+    <div class="card-title"><span class="num">8</span> 개입 계획 <span style="font-size:11px;font-weight:400;color:#888;margin-left:4px">최종 유형 확정 뒤 선택 · 복수 선택, 첫 선택이 주 개입</span></div>
+    <div id="iv-type-note" class="iv-type-note">최종 확정 유형을 고르면 해당 유형의 접촉 기준이 여기에 표시됩니다.</div>
+    <div id="iv-groups"></div>
+    <div id="iv-other-wrap" style="display:none;margin-top:6px"><label>기타 개입 내용</label><input type="text" id="iv-other" placeholder="목록에 없는 개입 내용을 한 줄로 기재"></div>
+    <div id="iv-summary" class="iv-summary"></div>
+    <div style="font-size:11px;color:#aaa;margin-top:10px;padding-top:10px;border-top:1px solid #eee">
+      ※ 개입 목록은 개입 종류 선택 시안(intervention.html)을 그대로 옮겼습니다. 유형별 권장 개입은 정하지 않았습니다(자문 안건).<br>
+      ※ 주 개입과 전체 개입은 저장 열(개입_주, 개입_전체)에 함께 기록됩니다.
+    </div>
+  </div>
+
+  <!-- 저장 패널 -->
+  <div class="card" style="border:1.5px solid #2e7d32;background:#f1f8f2">
+    <div class="card-title" style="border-bottom-color:#c8e6c9"><span class="num" style="background:#2e7d32">G</span> Google Sheets에 저장하기</div>
+
+    <!-- 방법 1: 복사 붙여넣기 -->
+    <div style="background:#fff;border:1px solid #c8e6c9;border-radius:8px;padding:14px 16px;margin-bottom:12px">
+      <div style="font-size:13px;font-weight:600;color:#2e7d32;margin-bottom:6px">방법 1 — 복사 &amp; 붙여넣기 (설정 없음, 즉시 사용)</div>
+      <div style="font-size:12px;color:#555;margin-bottom:10px;line-height:1.7">
+        ① 아래 버튼 클릭 → ② 구글 시트 열기 → ③ 빈 셀 클릭 후 <kbd style="background:#eee;border:1px solid #ccc;border-radius:3px;padding:1px 5px;font-size:11px">Ctrl+V</kbd> 붙여넣기
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button onclick="copyRow()" style="padding:9px 22px;background:#2e7d32;color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-family:inherit;font-weight:600">📋 데이터 복사</button>
+        <span id="copy-status" style="font-size:12px;color:#888"></span>
+      </div>
+      <div style="margin-top:10px;font-size:11px;color:#aaa">
+        ※ 첫 저장 전, 구글 시트 1행에 아래 헤더를 먼저 붙여넣으세요 →
+        <button onclick="copyHeaders()" style="margin-left:6px;padding:3px 10px;font-size:11px;border:1px solid #ccc;border-radius:4px;cursor:pointer;background:#fff;color:#555">헤더 복사</button>
+        <span id="header-status" style="font-size:11px;color:#888;margin-left:6px"></span>
+      </div>
+    </div>
+
+    <!-- 방법 2: CSV 다운로드 -->
+    <div style="background:#fff;border:1px solid #c8e6c9;border-radius:8px;padding:14px 16px">
+      <div style="font-size:13px;font-weight:600;color:#1565c0;margin-bottom:6px">방법 2 — CSV 파일 다운로드</div>
+      <div style="font-size:12px;color:#555;margin-bottom:10px;line-height:1.7">
+        CSV 파일로 저장 후 구글 시트에서 <b>파일 → 가져오기</b>로 불러옵니다.
+      </div>
+      <button onclick="downloadCSV()" style="padding:9px 22px;background:#1565c0;color:#fff;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-family:inherit;font-weight:600">⬇ CSV 다운로드</button>
+    </div>
+  </div>
+
+  <div class="btn-nav">
+    <button class="btn-secondary" onclick="track==='A'?goTo('p3'):goTo('p5')">← 이전</button>
+    <button class="btn-primary" onclick="window.print()">🖨 인쇄 / PDF 저장</button>
+  </div>
+</div>
+
+<!-- PAGE 5: B/C 트랙 대체사정 -->
+<div id="p5" class="page">
+  <div class="danger-alert" style="margin-bottom:14px">
+    ⚠️ <strong>B/C트랙 대체사정 양식</strong> — 평가 비협조 대상자에 대한 대안 사정 프로토콜 (v8.2)
+  </div>
+
+  <!-- 섹션 A: 평가 거부 사유 -->
+  <div class="card">
+    <div class="card-title"><span class="num">A</span> 평가 거부 사유</div>
+    <table class="ck-table">
+      <thead><tr><th>사유</th><th style="width:160px;text-align:center">해당여부</th><th style="width:200px">비고</th></tr></thead>
+      <tbody>
+        <tr><td>1. 자가보고 설문에 대해 명시적 거부 의사</td><td style="text-align:center"><select class="yn-select" id="rs1" style="width:120px"><option value="">–</option><option>해당</option><option>비해당</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="rs1-note"></td></tr>
+        <tr><td>2. 설문 응답으로 인한 정서적 악화 우려</td><td style="text-align:center"><select class="yn-select" id="rs2" style="width:120px"><option value="">–</option><option>해당</option><option>비해당</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="rs2-note"></td></tr>
+        <tr><td>3. 평가 문항이 재외상화 위험 유발 (사례관리자 판단)</td><td style="text-align:center"><select class="yn-select" id="rs3" style="width:120px"><option value="">–</option><option>해당</option><option>비해당</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="rs3-note"></td></tr>
+        <tr><td>4. 관계 형성 단계로 평가 시기상조</td><td style="text-align:center"><select class="yn-select" id="rs4" style="width:120px"><option value="">–</option><option>해당</option><option>비해당</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="rs4-note"></td></tr>
+        <tr><td>5. 기타</td><td style="text-align:center"><select class="yn-select" id="rs5" style="width:120px"><option value="">–</option><option>해당</option><option>비해당</option></select></td><td><input class="opinion-input" type="text" placeholder="기타 사유 기재" id="rs5-note"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 섹션 B: 최소 안전 확인 면담 -->
+  <div class="card">
+    <div class="card-title"><span class="num">B</span> 최소 안전 확인 면담 <span style="font-size:11px;font-weight:400;color:#c62828;margin-left:4px">● 1순위 필수</span></div>
+    <div class="info-note" style="margin-bottom:12px">점수화하지 않음. "안전 확인 완료"로 기록. 모든 항목 확인 후 종합 판단.</div>
+    <table class="ck-table">
+      <thead><tr><th style="width:40px">#</th><th>항목</th><th style="width:160px">응답 옵션</th><th style="width:160px;text-align:center">결과</th><th style="width:180px">비고</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>자살사고 유무 (구두 단일 질문)</td><td style="font-size:11px;color:#888">예/아니오/확인불가</td><td style="text-align:center"><select class="yn-select" id="si1" style="width:130px"><option value="">–</option><option>예</option><option>아니오</option><option>확인불가</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="si1-note"></td></tr>
+        <tr><td>2</td><td>현재 혼자 생활 여부</td><td style="font-size:11px;color:#888">독거/동거/확인불가</td><td style="text-align:center"><select class="yn-select" id="si2" style="width:130px"><option value="">–</option><option>독거</option><option>동거</option><option>확인불가</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="si2-note"></td></tr>
+        <tr><td>3</td><td>긴급 연락 가능 보호자 존재</td><td style="font-size:11px;color:#888">있음/없음/확인불가</td><td style="text-align:center"><select class="yn-select" id="si3" style="width:130px"><option value="">–</option><option>있음</option><option>없음</option><option>확인불가</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="si3-note"></td></tr>
+        <tr><td>4</td><td>최근 위험 행동 (폭음, 극단적 고립 등)</td><td style="font-size:11px;color:#888">있음/없음/확인불가</td><td style="text-align:center"><select class="yn-select" id="si4" style="width:130px"><option value="">–</option><option>있음</option><option>없음</option><option>확인불가</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="si4-note"></td></tr>
+        <tr style="background:#fff8e1"><td>5</td><td><strong>안전 확인 종합</strong></td><td style="font-size:11px;color:#888">안전 / 주의 / 위험</td><td style="text-align:center"><select class="yn-select" id="si5" style="width:130px;font-weight:600" onchange="updateBCRecommendation()"><option value="">–</option><option>안전</option><option>주의</option><option>위험</option></select></td><td><input class="opinion-input" type="text" placeholder="종합 소견" id="si5-note"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 섹션 C: 기능 중심 관찰 사정 -->
+  <div class="card">
+    <div class="card-title"><span class="num">C</span> 기능 중심 관찰 사정 <span style="font-size:11px;font-weight:400;color:#888;margin-left:4px">● 2순위 (B트랙 주요)</span></div>
+    <table class="ck-table">
+      <thead><tr><th style="width:40px">#</th><th>기능 영역</th><th style="width:200px;text-align:center">수준</th><th style="width:200px">비고</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>외출 가능 여부</td><td style="text-align:center"><select class="yn-select" id="fn1" style="width:170px" onchange="updateBCRecommendation()"><option value="">–</option><option>유지</option><option>부분저하</option><option>현저한 저하</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="fn1-note"></td></tr>
+        <tr><td>2</td><td>수면 유지 여부</td><td style="text-align:center"><select class="yn-select" id="fn2" style="width:170px" onchange="updateBCRecommendation()"><option value="">–</option><option>유지</option><option>부분저하</option><option>현저한 저하</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="fn2-note"></td></tr>
+        <tr><td>3</td><td>기본 식사/위생 가능 여부</td><td style="text-align:center"><select class="yn-select" id="fn3" style="width:170px" onchange="updateBCRecommendation()"><option value="">–</option><option>유지</option><option>부분저하</option><option>현저한 저하</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="fn3-note"></td></tr>
+        <tr><td>4</td><td>가족·지인과 최소 접촉 여부</td><td style="text-align:center"><select class="yn-select" id="fn4" style="width:170px" onchange="updateBCRecommendation()"><option value="">–</option><option>유지</option><option>부분저하</option><option>현저한 저하</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="fn4-note"></td></tr>
+        <tr><td>5</td><td>직업/학업 활동 유지 여부</td><td style="text-align:center"><select class="yn-select" id="fn5" style="width:170px" onchange="updateBCRecommendation()"><option value="">–</option><option>유지</option><option>부분저하</option><option>현저한 저하</option></select></td><td><input class="opinion-input" type="text" placeholder="비고" id="fn5-note"></td></tr>
+        <tr style="background:#f4f7fb"><td>6</td><td><strong>기능 수준 종합</strong></td><td style="text-align:center"><select class="yn-select" id="fn6" style="width:170px;font-weight:600" onchange="updateBCRecommendation()"><option value="">–</option><option>유지</option><option>부분 저하</option><option>현저한 저하</option></select></td><td><input class="opinion-input" type="text" placeholder="종합 소견" id="fn6-note"></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 섹션 D: 최소 행정 데이터셋 -->
+  <div class="card">
+    <div class="card-title"><span class="num">D</span> 최소 행정 데이터셋 (Minimum Administrative Dataset)</div>
+    <div class="info-note" style="margin-bottom:12px">이 5개 항목은 모든 사례에서 100% 확보 가능한 항목입니다.</div>
+    <table class="extra-table">
+      <thead><tr><th style="width:40px">#</th><th style="width:160px">항목</th><th style="width:200px;text-align:center">입력</th><th>옵션 설명</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>관리유형</td><td style="text-align:center"><select class="yn-select" id="mad1" style="width:170px" onchange="updateBCRecommendation()"><option value="">–</option><option>관찰·관계유지</option><option>일반</option><option>집중</option><option>위기</option></select></td><td style="font-size:11px;color:#888">관찰·관계유지 / 일반 / 집중 / 위기</td></tr>
+        <tr><td>2</td><td>안전확인 실시 여부</td><td style="text-align:center"><select class="yn-select" id="mad2" style="width:170px"><option value="">–</option><option>Y</option><option>N</option></select></td><td style="font-size:11px;color:#888">Y / N</td></tr>
+        <tr><td>3</td><td>기능 수준</td><td style="text-align:center"><select class="yn-select" id="mad3" style="width:170px"><option value="">–</option><option>유지</option><option>부분 저하</option><option>현저한 저하</option></select></td><td style="font-size:11px;color:#888">유지 / 부분 저하 / 현저한 저하</td></tr>
+        <tr><td>4</td><td>사회적 지지</td><td style="text-align:center"><select class="yn-select" id="mad4" style="width:170px"><option value="">–</option><option>있음</option><option>제한</option><option>없음</option></select></td><td style="font-size:11px;color:#888">있음 / 제한 / 없음</td></tr>
+        <tr><td>5</td><td>위기 개입 여부</td><td style="text-align:center"><select class="yn-select" id="mad5" style="width:170px"><option value="">–</option><option>Y</option><option>N</option></select></td><td style="font-size:11px;color:#888">Y / N</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 섹션 E: 권고 배치 판정 가이드라인 + 자동 제안 -->
+  <div class="card">
+    <div class="card-title"><span class="num">E</span> 권고 배치 판정 가이드라인</div>
+    <table class="guide-table" style="margin-bottom:14px">
+      <thead><tr><th style="width:120px">안전 확인</th><th style="width:140px">기능 수준</th><th style="width:120px">사회적 지지</th><th>권고 배치</th></tr></thead>
+      <tbody>
+        <tr><td style="color:#c62828;font-weight:600">위험</td><td>—</td><td>—</td><td><span class="badge badge-danger">유형1 (위기관리)</span></td></tr>
+        <tr><td style="color:#c75000;font-weight:600">주의</td><td>현저한 저하</td><td>—</td><td><span class="badge badge-warn">유형1 (위기관리) 검토</span></td></tr>
+        <tr><td style="color:#c75000;font-weight:600">주의</td><td>부분 저하</td><td>없음/제한</td><td><span class="badge" style="background:#fff3e0;color:#e65100">유형2 (집중관리) 검토</span></td></tr>
+        <tr><td style="color:#2e7d32;font-weight:600">안전</td><td>부분 저하</td><td>있음</td><td><span class="badge" style="background:#e3f2fd;color:#1565c0">유형3 (일반관리)</span></td></tr>
+        <tr><td style="color:#2e7d32;font-weight:600">안전</td><td>유지</td><td>—</td><td><span class="badge badge-ok">유형4 (연결유지) / 관찰·관계유지</span></td></tr>
+      </tbody>
+    </table>
+    <div id="bc-auto-rec" style="margin-bottom:14px"></div>
+    <div><label>임상가 소견 (대체사정 종합)</label><textarea id="bc-opinion" placeholder="평가 상황, 대체사정 방법, 임상적 판단 근거 등을 기재하세요." style="min-height:80px"></textarea></div>
+    <div style="margin-top:10px"><label>재사정 계획</label><input type="text" id="bc-replan" placeholder="예) 1개월 후 척도 재시도 권고, 가족 동반 면담 계획"></div>
+    <div class="sign-row" style="margin-top:14px">
+      <div><label>평가자</label><input type="text" id="bc-sign-rater" placeholder="성명"></div>
+      <div><label>수퍼바이저</label><input type="text" id="bc-sign-super" placeholder="성명"></div>
+      <div><label>확정 일자</label><input type="text" id="bc-sign-date" placeholder="예: 2026-03-15"></div>
+    </div>
+  </div>
+
+  <div class="btn-nav">
+    <button class="btn-secondary" onclick="goTo('p1')">← 대상자 정보로</button>
+    <button class="btn-primary" onclick="goTo('p4')">④ Tier2 임상 판정으로 →</button>
+  </div>
+</div>
+</div>
+
+<script>
+let track='A', ck={1:null,2:null,3:null,4:null,5:null}, tier1Type=null;
+
+// 페이지 → 탭 ID 매핑
+const PAGE_TAB={p1:'tab-p1',p2:'tab-p2',p3:'tab-p3',p4:'tab-p4',p5:'tab-p5'};
+// 트랙별 진행 순서
+const FLOW_A=['p1','p2','p3','p4'];
+const FLOW_BC=['p1','p5','p4'];
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const tabEl=document.getElementById(PAGE_TAB[id]);
+  if(tabEl) tabEl.classList.add('active');
+  const flow=track==='A'?FLOW_A:FLOW_BC;
+  const cur=flow.indexOf(id)+1;
+  document.getElementById('prog').style.width=(cur/flow.length*100)+'%';
+}
+function goTo(id){
+  showPage(id);
+  if(id==='p3') renderResult();
+  if(id==='p4'){ renderFinal(); syncGuideHighlight(); syncDevHighlight(); }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function nextFromP1(){
+  const isBC=track==='B'||track==='C';
+  goTo(isBC?'p5':'p2');
+}
+function selectTrack(t){
+  track=t;
+  ['A','B','C'].forEach(x=>document.getElementById('track'+x).className='track-btn'+(x===t?' active':''));
+  const isBC=t==='B'||t==='C';
+  document.getElementById('bc-notice').style.display=isBC?'block':'none';
+  document.getElementById('scale-card').style.opacity=isBC?0.4:1;
+  document.getElementById('scale-card').style.pointerEvents=isBC?'none':'auto';
+  // 탭 가시성: B/C → ②대체사정 보임, ②③척도/분류 숨김
+  document.getElementById('tab-p5').style.display=isBC?'inline-block':'none';
+  document.getElementById('tab-p2').style.display=isBC?'none':'inline-block';
+  document.getElementById('tab-p3').style.display=isBC?'none':'inline-block';
+  // ④ 임상판정 탭 번호 라벨 조정
+  document.getElementById('tab-p4').textContent=isBC?'③ 임상 판정 (Tier2)':'④ 임상 판정 (Tier2)';
+  // 흐름 안내
+  const flowEl=document.getElementById('flow-text');
+  if(flowEl){
+    if(isBC) flowEl.innerHTML='① 대상자 정보 → <strong style="color:#c75000">② 대체사정 (B/C)</strong> → <strong>③ 임상 판정</strong>';
+    else flowEl.innerHTML='① 대상자 정보 → <strong>② 척도 입력</strong> → ③ 자동 분류 → ④ 임상 판정';
+  }
+}
+function updateBCRecommendation(){
+  const safety=document.getElementById('si5').value;
+  const fnLvl=document.getElementById('fn6').value;
+  const support=document.getElementById('mad4').value;
+  const el=document.getElementById('bc-auto-rec');
+  if(!el) return;
+  let rec='',cls='';
+  if(safety==='위험'){rec='⚡ 유형 1 (위기관리) — 즉각 슈퍼바이저 보고 및 위기개입 프로토콜 가동';cls='danger-alert';}
+  else if(safety==='주의'&&fnLvl==='현저한 저하'){rec='⚠ 유형 1 (위기관리) 검토 — 집중 모니터링 권고';cls='danger-alert';}
+  else if(safety==='주의'&&(support==='없음'||support==='제한')){rec='⚠ 유형 2 (집중관리) 검토 — 사회적 지지 부족 고려';cls='warn-alert';}
+  else if(safety==='안전'&&(fnLvl==='부분저하'||fnLvl==='부분 저하')){rec='✔ 유형 3 (일반관리) — 월 1~2회 접촉';cls='warn-alert';}
+  else if(safety==='안전'&&(fnLvl==='유지'||fnLvl==='')){rec='✔ 유형 4 (연결유지) 또는 관찰·관계유지 — 분기~연 1회 접촉';cls='';}
+  el.innerHTML=rec?`<div class="${cls||'info-note'}"><strong>자동 권고 배치:</strong> ${rec}</div>`:'';
+}
+function v(id){const el=document.getElementById(id);return el&&el.value!==''?parseFloat(el.value):null;}
+function setBadges(si,bs,be,sc,se){
+  const val=v(si),es=document.getElementById(bs),ee=document.getElementById(be);
+  if(val===null){es.innerHTML='';ee.innerHTML='';return;}
+  es.innerHTML=val>=sc?'<span class="badge badge-warn">O</span>':'<span class="badge badge-ok">X</span>';
+  ee.innerHTML=val>=se?'<span class="badge badge-danger">O</span>':'<span class="badge badge-ok">X</span>';
+}
+function calcAll(){
+  setBadges('s1','b1s','b1e',10,15); setBadges('s2','b2s','b2e',10,15);
+  setBadges('s3','b3s','b3e',31,44); setBadges('s4','b4s','b4e',10,15);
+  setBadges('s5','b5s','b5e',25,35); setBadges('s6','b6s','b6e',10,15);
+  const p4=v('s7'),e7s=document.getElementById('b7s'),e7e=document.getElementById('b7e');
+  if(p4!==null){e7s.innerHTML=p4>=1?'<span class="badge badge-warn">O (중등도)</span>':'<span class="badge badge-ok">X</span>';e7e.innerHTML=p4>=2?'<span class="badge badge-danger">O (고위험)</span>':'<span class="badge badge-ok">X</span>';}
+  else{e7s.innerHTML='';e7e.innerHTML='';}
+  const soc=v('s8'),e8s=document.getElementById('b8s'),e8e=document.getElementById('b8e');
+  if(soc!==null){e8s.innerHTML=soc===0?'<span class="badge badge-danger">! 고립</span>':'<span class="badge badge-ok">지지 있음</span>';e8e.innerHTML='–';}
+  else{e8s.innerHTML='';e8e.innerHTML='';}
+}
+function renderResult(){
+  const s1=v('s1'),s2=v('s2'),s3=v('s3'),s4=v('s4'),s5=v('s5'),sds=v('s6'),p4=v('s7'),soc=v('s8');
+  const isBC=track==='B'||track==='C';
+  if(isBC){
+    document.getElementById('stat-grid').innerHTML='<div style="grid-column:1/-1;padding:12px;text-align:center;color:#c75000;font-size:12px;background:#fff8e1;border-radius:8px;border:1px solid #ffe082">B/C트랙: Tier1 알고리즘 우회 → 대체사정 후 Tier2 임상판단 진행</div>';
+    document.getElementById('result-box').innerHTML='<div class="result-box result-type3"><div class="result-title">B/C트랙 — 대체사정 적용</div><div class="result-sub">최소 안전 확인 면담 및 기능 관찰 사정 후 Tier2로 진행하세요.</div></div>';
+    document.getElementById('alert-box').innerHTML='';
+    ['sn1','sn2','sn3','sn4'].forEach(id=>document.getElementById(id).className='step-node');
+    tier1Type=null; return;
+  }
+  const main=[s1,s2,s3,s4,s5],stdC=[10,10,31,10,25],sevC=[15,15,44,15,35];
+  let stdCnt=0,sevCnt=0;
+  main.forEach((s,i)=>{if(s!==null){if(s>=sevC[i])sevCnt++;if(s>=stdC[i])stdCnt++;}});
+  const pathA=stdCnt>=2&&sds!==null&&sds>=10,pathB=sevCnt>=1&&sds!==null&&sds>=10;
+  document.getElementById('st-std').textContent=stdCnt;
+  document.getElementById('st-sev').textContent=sevCnt;
+  document.getElementById('st-ra').innerHTML=pathA?'<span style="color:#c75000;font-weight:700">충족</span>':'<span style="color:#bbb">미충족</span>';
+  document.getElementById('st-rb').innerHTML=pathB?'<span style="color:#c62828;font-weight:700">충족</span>':'<span style="color:#bbb">미충족</span>';
+  const step1=(p4!==null&&p4>=2)||(s1!==null&&sds!==null&&s1>=20&&sds>=20);
+  const step2=pathA||pathB,step3=stdCnt>=1||(s1!==null&&s1>=5&&s1<10)||(s2!==null&&s2>=5&&s2<10)||soc===0;
+  tier1Type=step1?1:step2?2:step3?3:4;
+  const ti={
+    1:{cls:'result-type1',name:'유형 1 — 위기관리',desc:'최소 주 3회 접촉(대면·비대면 포함). 즉각 슈퍼바이저 보고 및 위기개입 프로토콜 가동.',reason:(p4!==null&&p4>=2)?'P4 ≥ 2 (자살 고위험)':'PHQ-9 ≥ 20 AND SDS ≥ 20'},
+    2:{cls:'result-type2',name:'유형 2 — 집중관리',desc:'주 1회~격주 접촉. 6개월마다 종합평가.',reason:pathA?`경로A: 표준초과 ${stdCnt}개 + SDS=${sds}`:pathB?`경로B: 중증초과 ${sevCnt}개 + SDS=${sds}`:''},
+    3:{cls:'result-type3',name:'유형 3 — 일반관리',desc:'월 1~2회 접촉. 6개월마다 종합평가.',reason:`표준초과 ${stdCnt}개${soc===0?' + 고립':''}${((s1!==null&&s1>=5&&s1<10)||(s2!==null&&s2>=5&&s2<10))?' + 경계선 점수':''}`},
+    4:{cls:'result-type4',name:'유형 4 — 연결유지',desc:'분기~연 1회 접촉. 연 1회 종합평가.',reason:'위 기준 미해당'},
+  }[tier1Type];
+  document.getElementById('result-box').innerHTML=`<div class="result-box ${ti.cls}"><div class="result-title">${ti.name}</div><div class="result-sub">${ti.desc}</div><div class="result-reason">배치 근거: ${ti.reason}</div></div>`;
+  ['sn1','sn2','sn3','sn4'].forEach((id,i)=>{
+    const el=document.getElementById(id),t=i+1;
+    el.className='step-node'+(t===tier1Type?' matched':t<tier1Type?' bypassed':'');
+  });
+  let alerts='';
+  if(stdCnt>=2&&(sds===null||sds<10))alerts+=`<div class="warn-alert">⚠ 표준초과 ${stdCnt}개인데 SDS=${sds!==null?sds:'미입력'}&lt;10 → 점수-기능 불일치 가능. 상향 검토 필요</div>`;
+  if(p4!==null&&p4>=2)alerts+=`<div class="danger-alert">🚨 P4 ≥ 2 — 자살 고위험. 즉각 슈퍼바이저 보고 필요</div>`;
+  if(soc===0)alerts+=`<div class="warn-alert">⚠ 사회적 지지 0명 — 고립 상태 확인 필요</div>`;
+  document.getElementById('alert-box').innerHTML=alerts;
+}
+function toggleCk(n,dir){
+  ck[n]=ck[n]===dir?null:dir;
+  ['up','down','na'].forEach(d=>{const el=document.getElementById('ck'+n+'-'+d);if(el)el.className='check-btn'+(ck[n]===d?' sel-'+d:'');});
+  renderFinal();
+}
+function renderFinal(){
+  const up=Object.values(ck).filter(x=>x==='up').length,dn=Object.values(ck).filter(x=>x==='down').length,na=Object.values(ck).filter(x=>x==='na').length;
+  const FN={1:'1.최근 중대 스트레스',2:'2.보호요인',3:'3.추가 위험요인',4:'4.점수-기능 일치도',5:'5.서비스 요구도'};
+  const upList=Object.keys(ck).filter(k=>ck[k]==='up').map(k=>FN[k]).join(', ')||'없음';
+  const dnList=Object.keys(ck).filter(k=>ck[k]==='down').map(k=>FN[k]).join(', ')||'없음';
+  const ckEl=document.getElementById('ck-summary');
+  if(ckEl)ckEl.innerHTML=`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px"><span class="badge badge-danger">상향 표시: ${upList}</span><span class="badge badge-ok">하향 표시: ${dnList}</span></div>`;
+  const names={1:'유형 1 (위기관리)',2:'유형 2 (집중관리)',3:'유형 3 (일반관리)',4:'유형 4 (연결유지)'};
+  const isBC=track==='B'||track==='C';
+  const base=tier1Type?names[tier1Type]:(isBC?'B/C트랙':'–');
+  const frEl=document.getElementById('final-result');
+  if(frEl)frEl.innerHTML=`
+    <div style="font-size:14px;color:#1F4E79;font-weight:600;margin-bottom:8px">Tier1 알고리즘 제안: ${base}</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><span class="badge badge-danger">상향 표시: ${upList}</span><span class="badge badge-ok">하향 표시: ${dnList}</span></div>
+    <div style="font-size:11px;color:#aaa">표시한 요인 가운데 가장 무게 있는 것을 "주된 조정 근거"로 고르고, 임상가가 아래에서 최종 유형을 직접 선택·확정하세요. 개수로 정하지 않습니다.</div>
+  `;
+}
+function syncGuideHighlight(){
+  const val=document.getElementById('pgroup').value;
+  const map={parent:'gr-parent',spouse:'gr-spouse',sibling:'gr-sibling',grandparent:'gr-grandparent',survivor:'gr-survivor',survparent:'gr-survparent',survsibling:'gr-survsibling',indirect:'gr-indirect'};
+  ['gr-parent','gr-spouse','gr-sibling','gr-grandparent','gr-survivor','gr-survparent','gr-survsibling','gr-indirect'].forEach(id=>{
+    const el=document.getElementById(id);if(el)el.style.background='';
+  });
+  if(val&&map[val]){const el=document.getElementById(map[val]);if(el)el.style.background='#fffde7';}
+}
+function syncDevHighlight(){
+  const age=v('page');
+  ['dev-1','dev-2','dev-3','dev-4'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.background='';});
+  const disp=document.getElementById('dev-stage-display');
+  if(age===null){if(disp)disp.textContent='연령 입력 시 해당 발달단계가 강조됩니다.';return;}
+  let stageId='',stageName='';
+  if(age>=18&&age<=25){stageId='dev-1';stageName='성인모색기 (18–25세)';}
+  else if(age>=26&&age<=39){stageId='dev-2';stageName='성인초기 (26–39세)';}
+  else if(age>=40&&age<=64){stageId='dev-3';stageName='중년기 (40–64세)';}
+  else if(age>=65){stageId='dev-4';stageName='노년기 (65세↑)';}
+  const lbl=document.getElementById('dev-stage-label');
+  if(stageId){
+    const el=document.getElementById(stageId);if(el)el.style.background='#fffde7';
+    if(disp)disp.innerHTML='<span style="color:#1F4E79;font-weight:600">→ '+age+'세 해당: '+stageName+' (노란색 강조)</span>';
+    if(lbl)lbl.textContent='→ 발달단계: '+stageName;
+  } else {
+    if(disp)disp.textContent='연령 입력 시 해당 발달단계가 강조됩니다.';
+    if(lbl)lbl.textContent='';
+  }
+}
+function calcDev(){
+  const cnt=['dv1','dv2','dv3','dv4','dv5'].filter(id=>document.getElementById(id).value==='N').length;
+  const el=document.getElementById('dev-result');
+  if(!el)return;
+  if(cnt===0){el.textContent='';return;}
+  if(cnt>=3)el.innerHTML='<span style="color:#c62828">N '+cnt+'개 — 현저한 지연: 상향 근거 해당</span>';
+  else el.innerHTML='<span style="color:#c75000">N '+cnt+'개 — 부분 지연: 모니터링 강화 필요</span>';
+}
+document.getElementById('page').addEventListener('input', function(){
+  syncDevHighlight();
+});
+renderFinal();
+
+function gv(id){const el=document.getElementById(id);return el?el.value.trim():'';}
+
+// -- 개입 계획 (intervention.html 연결) --
+const IV_OTHER='기타 (직접 입력)';
+const IV_GROUPS=[
+  {label:'일반 사례관리',items:['관계형성','정보제공','안전과 지지']},
+  {label:'트라우마 근거기반치료',items:['CBT','TF-CBT','DBT','CPT','PE','EMDR','PGDT']},
+  {label:'위기·안정화·심리교육',items:['위기개입(안전계획)','심리교육','안정화(이완·그라운딩·마음챙김)']},
+  {label:'특화 상담·기능회복',items:['애도지원(상담)','중독상담(약물·알코올·도박 등)','일상생활 및 기능회복','가족상담(가족 내 문제해결)']},
+  {label:'연계·기타',items:['정신건강의학과 진료 연계(약물 포함)','지역사회 자원 연계(복지·의료비 등)',IV_OTHER]}
+];
+const IV_TYPE_NOTE={
+  '1':'유형 1 위기관리: 최소 주 3회 접촉(대면·비대면 포함). 즉각 슈퍼바이저 보고, 위기개입 프로토콜 가동.',
+  '2':'유형 2 집중관리: 주 1회~격주 접촉(시범 매뉴얼 기준, 자문 안건).',
+  '3':'유형 3 일반관리: 월 1~2회 접촉(시범 매뉴얼 기준, 자문 안건).',
+  '4':'유형 4 연결유지: 분기~연 1회 접촉(시범 매뉴얼 기준, 자문 안건).'
+};
+const IV_DEFAULT_NOTE='최종 확정 유형을 고르면 해당 유형의 접촉 기준이 여기에 표시됩니다.';
+let ivSel=[];
+function ivEsc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function ivLabel(item){const o=gv('iv-other');return item===IV_OTHER&&o?'기타: '+o:item;}
+function ivRender(){
+  document.getElementById('iv-groups').innerHTML=IV_GROUPS.map(g=>'<div class="iv-group"><div class="iv-group-label">'+ivEsc(g.label)+'</div>'+
+    g.items.map(it=>{const i=ivSel.indexOf(it);const lab=(i===0&&ivSel.length>1)?it+' · 주':it;
+      return '<button type="button" class="iv-chip'+(i>=0?' sel':'')+'" data-item="'+ivEsc(it)+'">'+ivEsc(lab)+'</button>';}).join('')+'</div>').join('');
+  document.getElementById('iv-other-wrap').style.display=ivSel.includes(IV_OTHER)?'':'none';
+  document.getElementById('iv-summary').innerHTML='<span>선택된 개입:</span>'+(ivSel.length?ivSel.map((it,i)=>'<span class="badge '+(i===0?'badge-warn':'badge-neutral')+'">'+ivEsc(ivLabel(it))+(i===0&&ivSel.length>1?' · 주':'')+'</span>').join(''):'<span class="badge badge-neutral">선택 없음</span>');
+}
+document.getElementById('iv-groups').addEventListener('click',e=>{
+  const b=e.target.closest('.iv-chip');if(!b)return;const it=b.dataset.item;
+  if(ivSel.includes(it)){ivSel=ivSel.filter(x=>x!==it);if(it===IV_OTHER)document.getElementById('iv-other').value='';}else ivSel.push(it);
+  ivRender();
+});
+document.getElementById('iv-other').addEventListener('input',ivRender);
+document.getElementById('final-type-sel').addEventListener('change',function(){
+  document.getElementById('iv-type-note').textContent=IV_TYPE_NOTE[this.value]||IV_DEFAULT_NOTE;
+});
+ivRender();
+
+
+const HEADERS=[
+  '저장시각','이름ID','평가일','평가자','평가회차','대상군','연령','평가유형',
+  'PHQ9','GAD7','PCL5','PHQ15','ICG','SDS','P4','사회적지지',
+  'Tier1배치','체크_상향요인','체크_하향요인',
+  '최종유형','조정방향','주된조정근거','조정사유','발달과업_N수',
+  '임상소견_대상군','추가지표','개입_주','개입_전체','서명_평가자','서명_수퍼바이저','확정일자'
+];
+
+function buildDataRow(){
+  const names={1:'유형 1 (위기관리)',2:'유형 2 (집중관리)',3:'유형 3 (일반관리)',4:'유형 4 (연결유지)'};
+  const devCnt=['dv1','dv2','dv3','dv4','dv5'].filter(id=>gv(id)==='N').length;
+  const grMap={parent:'op-parent',spouse:'op-spouse',sibling:'op-sibling',grandparent:'op-grandparent',survivor:'op-survivor',survparent:'op-survparent',survsibling:'op-survsibling',indirect:'op-indirect'};
+  const grp=document.getElementById('pgroup').value;
+  const extraInfo=[1,2,3,4,5,6,7,8,9].map(i=>{
+    const yn=gv('ex'+i+'-yn'),sc=gv('ex'+i+'-sc');
+    return yn?'['+i+']'+yn+(sc?'/'+sc:''):'';
+  }).filter(Boolean).join('; ');
+  return [
+    new Date().toLocaleString('ko-KR'),
+    gv('pid'), gv('pdate'), gv('prater'), gv('pround'),
+    document.getElementById('pgroup').selectedOptions[0]?.text||'',
+    gv('page'), track,
+    gv('s1'), gv('s2'), gv('s3'), gv('s4'), gv('s5'), gv('s6'), gv('s7'), gv('s8'),
+    tier1Type?names[tier1Type]:'B/C트랙',
+    Object.keys(ck).filter(k=>ck[k]==='up').join('/'),
+    Object.keys(ck).filter(k=>ck[k]==='down').join('/'),
+    document.getElementById('final-type-sel').selectedOptions[0]?.text||'',
+    gv('adj-dir'), gv('adj-basis'), gv('adj-reason'), devCnt,
+    grp&&grMap[grp]?gv(grMap[grp]):'',
+    extraInfo,
+    ivSel.length?ivLabel(ivSel[0]):'', ivSel.map(ivLabel).join('/'),
+    gv('sign-rater'), gv('sign-super'), gv('sign-date')
+  ];
+}
+
+function copyHeaders(){
+  const text=HEADERS.join('	');
+  navigator.clipboard.writeText(text).then(()=>{
+    const el=document.getElementById('header-status');
+    el.style.color='#2e7d32';
+    el.textContent='✓ 헤더 복사됨 — 구글 시트 1행에 붙여넣기';
+    setTimeout(()=>el.textContent='',4000);
+  });
+}
+
+function copyRow(){
+  const row=buildDataRow();
+  const text=row.map(v=>String(v??'')).join('	');
+  navigator.clipboard.writeText(text).then(()=>{
+    const el=document.getElementById('copy-status');
+    el.style.color='#2e7d32';
+    el.textContent='✓ 복사 완료! 구글 시트에서 Ctrl+V 로 붙여넣으세요.';
+    setTimeout(()=>el.textContent='',6000);
+  }).catch(()=>{
+    const el=document.getElementById('copy-status');
+    el.style.color='#c62828';
+    el.textContent='복사 실패 — 브라우저 권한을 확인하세요.';
+  });
+}
+
+function downloadCSV(){
+  const rows=[HEADERS,buildDataRow()];
+  const NL="\n";
+  const csv=rows.map(r=>r.map(v=>{
+    const s=String(v!=null?v:'');
+    return (s.indexOf(',')>-1||s.indexOf(NL)>-1||s.indexOf('"')>-1)?'"'+s.replace(/"/g,'""')+'"':s;
+  }).join(',')).join(NL);
+  const bom='\uFEFF';
+  const blob=new Blob([bom+csv],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  const pid=gv('pid')||'case';
+  const dt=gv('pdate')||new Date().toISOString().slice(0,10);
+  a.href=url;a.download=pid+'_'+dt+'_result.csv';
+  a.click();URL.revokeObjectURL(url);
+}
+</script>
+</body>
+</html>
